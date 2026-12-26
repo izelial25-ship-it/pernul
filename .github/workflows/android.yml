@@ -10,6 +10,9 @@ jobs:
         run: |
           apt-get update && apt-get install -y python3 ffmpeg unzip
           if [ -f quiet_hour_2.zip ]; then unzip -o quiet_hour_2.zip -x '.github/*'; fi
+      - name: Fix
+        run: |
+          grep -q '^func label(' main.gd || printf '\nfunc label(rect: Rect2, text: String, size := 28) -> Label:\n\tvar l := Label.new()\n\tl.position = rect.position\n\tl.size = rect.size\n\tl.text = text\n\tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER\n\tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER\n\tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART\n\tl.add_theme_font_size_override("font_size", size)\n\tui.add_child(l)\n\treturn l\n' >> main.gd
       - name: Voice
         continue-on-error: true
         run: python3 tools/voice.py
