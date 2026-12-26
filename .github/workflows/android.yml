@@ -1,0 +1,32 @@
+name: APK
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          apt-get update && apt-get install -y python3 ffmpeg unzip
+          if [ -f quiet_hour_2.zip ]; then unzip -o quiet_hour_2.zip -x '.github/*'; fi
+      - name: Voice
+        continue-on-error: true
+        run: python3 tools/voice.py
+      - name: Textures
+        continue-on-error: true
+        run: python3 tools/textures.py
+      - name: Check and export
+        run: |
+          mkdir -p ~/.config/godot ~/.local/share/godot/export_templates build
+          cp -r /root/.config/godot/. ~/.config/godot/
+          cp -r /root/.local/share/godot/export_templates/. ~/.local/share/godot/export_templates/
+          godot --headless --import
+          godot --headless --quit-after 300 2>&1 | tee run.log
+          if grep -E "SCRIPT ERROR|Parse Error" run.log; then exit 1; fi
+          godot --headless --export-debug Android build/quiet_hour_2.apk
+          test -s build/quiet_hour_2.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/quiet_hour_2.apk
